@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>mpkdone – X TJKT</title>
+<style>
+:root{--bg:#eef2f7;--card:#fff;--ink:#14213d;--mute:#5b677d;--line:#d9e0ea;--ok:#157347;--okbg:#e3f4ea;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#101522;--card:#1a2133;--ink:#eef1f8;--mute:#9aa6bd;--line:#2c3650;--ok:#4cc38a;--okbg:#163428;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,sans-serif}
+main{max-width:560px;margin:auto;padding:0 14px 110px}
+header{position:sticky;top:0;background:var(--bg);padding:14px 0 10px}
+h1{margin:0;font-size:1.6rem}
+p{margin:2px 0 8px;color:var(--mute)}
+progress{width:100%;height:10px;accent-color:var(--ok)}
+input[type=search]{width:100%;margin-top:8px;padding:10px;font:inherit;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+label{display:flex;gap:12px;align-items:center;padding:12px;margin-bottom:6px;background:var(--card);border:1px solid var(--line);border-radius:8px}
+label.done{background:var(--okbg);border-color:var(--ok)}
+label input{width:22px;height:22px;flex:none;accent-color:var(--ok)}
+label b{min-width:1.6em;color:var(--mute)}
+footer{position:fixed;left:0;right:0;bottom:0;display:flex;gap:10px;justify-content:center;padding:12px;background:var(--card);border-top:1px solid var(--line)}
+button{flex:1;max-width:250px;padding:12px;font:600 1rem system-ui,sans-serif;border-radius:8px;border:1px solid var(--line);background:none;color:var(--ink);cursor:pointer}
+#png{background:var(--ink);color:var(--card)}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>mpkdone</h1>
+<p id="info"></p>
+<progress id="bar"></progress>
+<input type="search" id="cari" placeholder="Cari nama siswa" aria-label="Cari nama siswa">
+</header>
+<div id="list"></div>
+</main>
+<footer>
+<button id="reset">Reset</button>
+<button id="png">Unduh PNG</button>
+</footer>
+<script>
+const nama=["AHMAD YUSUF","ALFINZA HASNA SYARIFATUNNISA","ALIFAH ROIHANAH","AMMAR FARHAN HANDIKA","ANDHIKA BARA RESTUADJI","ANGGUN KUSUMA","ANJELIRA NASYA FITRIASTUTI","ANNANDA BINTANG DWIANDALU","DESTRIA KHAIRUNNISA AZ ZAHRA","DHITA RAMADHANI","DIDAN ALVARIO","ELSA ADIES JIWANDA","ERLIYTA DINY OXTAVIYANI","FARREL ZAKI AHMAD","FATHAN RAMARSHA AL BANNA","GHULAM FATA ZULFAHMI","GRACIA LISTYA LOVYNA","HAIDAR FATIH ZAHWAN","HANIFA MUNADINDA FANDARI","JUAN JULIAN PRATAMA","LATIFA APRITA SARI","LUTFIAN ATHA WIBOWO","MAHARDHIKA ADZANI PUTRA PRATAMA","MIKHAEL YEDIJA FAISTRA","MUHAMAD NURKHOLIS","MUHAMMAD HANIF ABRAR EL- MUSYAFA","MUTIARA MUQNI KAMILA","PUTRI ZALFA HAIDAR VALENSYAH","QONITA YUMNA DIYAANAH","RADITYA YUSUF VARDHYAN","RAZITA HASNA NURKHAIRIAH","RESKY MASYKURI SANDI","SELVIOLA ALFIRA CLEO PRASETYA","SYIFA NUR' AINI","VARICK OZZY PRATAMA","ZAIDAN GALANG PERMANA"];
+const KEY="mpkdone";
+const $=id=>document.getElementById(id);
+let done=new Set();
+try{done=new Set(JSON.parse(localStorage.getItem(KEY))||[])}catch(e){}
+
+const rows=nama.map((n,i)=>{
+  const l=document.createElement("label");
+  l.innerHTML=`<input type="checkbox"><b>${i+1}</b><span></span>`;
+  l.querySelector("span").textContent=n;
+  const c=l.querySelector("input");
+  c.onchange=()=>{c.checked?done.add(n):done.delete(n);simpan()};
+  $("list").append(l);
+  return l;
+});
+
+function tampil(){
+  rows.forEach((l,i)=>{
+    const ya=done.has(nama[i]);
+    l.querySelector("input").checked=ya;
+    l.classList.toggle("done",ya);
+  });
+  $("info").textContent=`X TJKT: ${done.size} dari ${nama.length} sudah MPK, ${nama.length-done.size} belum`;
+  $("bar").max=nama.length;
+  $("bar").value=done.size;
+}
+function simpan(){
+  try{localStorage.setItem(KEY,JSON.stringify([...done]))}catch(e){}
+  tampil();
+}
+$("cari").oninput=e=>{
+  const q=e.target.value.toUpperCase();
+  rows.forEach((l,i)=>l.style.display=nama[i].includes(q)?"":"none");
+};
+$("reset").onclick=()=>{
+  if(confirm("Hapus semua centang?")){done.clear();simpan()}
+};
+$("png").onclick=()=>{
+  const W=900,H=48,top=150;
+  const cv=document.createElement("canvas");
+  cv.width=W;cv.height=top+nama.length*H+20;
+  const x=cv.getContext("2d");
+  x.fillStyle="#fff";x.fillRect(0,0,W,cv.height);
+  x.fillStyle="#14213d";x.font="bold 40px sans-serif";x.fillText("Daftar MPK X TJKT",30,60);
+  x.font="24px sans-serif";
+  const tgl=new Date().toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"});
+  x.fillText(`${tgl} | Sudah: ${done.size} | Belum: ${nama.length-done.size}`,30,105);
+  nama.forEach((n,i)=>{
+    const y=top+i*H,ya=done.has(n);
+    x.fillStyle=ya?"#e3f4ea":i%2?"#fff":"#f3f5f9";
+    x.fillRect(20,y,W-40,H);
+    x.font="22px sans-serif";x.fillStyle="#14213d";
+    x.fillText(`${i+1}. ${n}`,35,y+32);
+    x.font="bold 22px sans-serif";x.fillStyle=ya?"#157347":"#b42318";
+    x.fillText(ya?"✓ Sudah":"Belum",750,y+32);
+  });
+  const a=document.createElement("a");
+  a.download="mpkdone.png";
+  a.href=cv.toDataURL("image/png");
+  a.click();
+};
+tampil();
+</script>
+</body>
+</html>
